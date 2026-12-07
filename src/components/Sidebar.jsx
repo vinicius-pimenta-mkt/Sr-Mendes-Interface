@@ -7,6 +7,7 @@ import {
   Menu,
   X,
   UserCheck,
+  Scissors,
   Package // <-- NOVO ÍCONE DE CAIXA IMPORTADO AQUI
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,7 @@ const Sidebar = ({ activeSection, onSectionChange, onLogout, user }) => {
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'agenda', label: 'Agenda', icon: Calendar },
     { id: 'clientes', label: 'Clientes', icon: Users },
+    { id: 'servicos', label: 'Serviços', icon: Scissors },
     { id: 'produtos', label: 'Estoque', icon: Package }, // <-- NOVO BOTÃO DE ESTOQUE AQUI
     { id: 'relatorios', label: 'Relatórios', icon: FileText },
     ...(!isYuri ? [
