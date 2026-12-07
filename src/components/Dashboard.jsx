@@ -5,7 +5,8 @@ import Agenda from './Agenda';
 import Clientes from './Clientes';
 import Relatorios from './Relatorios';
 import Planos from './Planos';
-import Produtos from './Produtos'; 
+import Produtos from './Produtos';
+import Servicos from './Servicos';
 
 const Dashboard = ({ user, onLogout }) => {
   const [activeSection, setActiveSection] = useState('dashboard');
@@ -16,6 +17,8 @@ const Dashboard = ({ user, onLogout }) => {
         return <Agenda user={user} />;
       case 'clientes':
         return <Clientes user={user} />;
+      case 'servicos':
+        return <Servicos user={user} />;  
       case 'relatorios':
         return <Relatorios user={user} />;
       case 'planos':
