@@ -3,7 +3,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { CheckCircle, User, ArrowLeft, Clock, XCircle, AlertTriangle } from 'lucide-react';
+import { CheckCircle, User, ArrowLeft, Clock, XCircle, AlertTriangle, Crown, MessageCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import logobranca from '../assets/logobranca.png'; 
 import fotoLucas from '../assets/foto-lucas.png';
 import fotoYuri from '../assets/foto-yuri.png';
@@ -11,6 +11,47 @@ import fotoYuri from '../assets/foto-yuri.png';
 const dataAtual = new Date();
 const offsetLocal = dataAtual.getTimezoneOffset() * 60000;
 const hojeStr = new Date(dataAtual.getTime() - offsetLocal).toISOString().split('T')[0];
+
+const WHATSAPP_BARBEARIA = '553182919607';
+
+const PLANOS_MENSAIS = [
+  {
+    id: 'quinzenal-corte-sobrancelha',
+    categoria: 'Plano Quinzenal',
+    subtitulo: 'Pagamento 1 vez no mês',
+    nome: 'Corte + Sobrancelha (Quinzenal)',
+    descricao: 'Corte + Sobrancelha',
+    preco: 'R$ 90,00',
+    periodo: '/mês'
+  },
+  {
+    id: 'quinzenal-completo',
+    categoria: 'Plano Quinzenal',
+    subtitulo: 'Pagamento 1 vez no mês',
+    nome: 'Corte + Barba + Sobrancelha (Quinzenal)',
+    descricao: 'Corte + Barba + Sobrancelha',
+    preco: 'R$ 160,00',
+    periodo: '/mês'
+  },
+  {
+    id: 'semanal-corte-sobrancelha',
+    categoria: 'Plano Semanal',
+    subtitulo: 'Pagamento 1 vez no mês',
+    nome: 'Corte + Sobrancelha (Semanal)',
+    descricao: 'Corte + Sobrancelha',
+    preco: 'R$ 160,00',
+    periodo: '/mês'
+  },
+  {
+    id: 'semanal-completo',
+    categoria: 'Plano Semanal',
+    subtitulo: 'Pagamento 1 vez no mês',
+    nome: 'Corte + Barba + Sobrancelha (Semanal)',
+    descricao: 'Corte + Barba + Sobrancelha',
+    preco: 'R$ 220,00',
+    periodo: '/mês'
+  }
+];
 
 const normalizarTexto = (str) => {
   return (str || '')
@@ -24,6 +65,83 @@ const deslocarHora = (horaStr, deltaHoras) => {
   const [h, m] = horaStr.split(':').map(Number);
   let novaHora = (h + deltaHoras + 24) % 24;
   return `${String(novaHora).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+};
+
+const SecaoPlanosMensais = () => {
+  const [aberto, setAberto] = useState(true);
+
+  const abrirWhatsAppPlano = (nomePlano) => {
+    const mensagem = `Olá, tenho interesse no plano mensal ${nomePlano}, como funciona?`;
+    const url = `https://wa.me/${WHATSAPP_BARBEARIA}?text=${encodeURIComponent(mensagem)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  return (
+    <div className="w-full pt-5 border-t border-neutral-800 text-left">
+      <button
+        type="button"
+        onClick={() => setAberto(!aberto)}
+        className="w-full flex items-center justify-between bg-gradient-to-r from-[#DEAE60]/20 via-[#DEAE60]/10 to-transparent border border-[#DEAE60]/40 px-4 py-3 rounded-md hover:border-[#DEAE60] transition-all"
+      >
+        <div className="flex items-center gap-2.5">
+          <Crown className="h-4 w-4 text-[#DEAE60] shrink-0" />
+          <div>
+            <span className="text-xs font-black text-[#DEAE60] uppercase tracking-widest block">
+              Conheça nossos Planos Mensais
+            </span>
+            <span className="text-[10px] text-neutral-400 font-medium block">
+              Assinaturas quinzenais e semanais com pagamento 1x ao mês
+            </span>
+          </div>
+        </div>
+        {aberto ? (
+          <ChevronUp className="h-4 w-4 text-[#DEAE60] shrink-0" />
+        ) : (
+          <ChevronDown className="h-4 w-4 text-[#DEAE60] shrink-0" />
+        )}
+      </button>
+
+      {aberto && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 animate-in fade-in duration-200">
+          {PLANOS_MENSAIS.map((plano) => (
+            <div
+              key={plano.id}
+              className="bg-neutral-950/80 border border-neutral-800 hover:border-[#DEAE60]/50 rounded-md p-4 flex flex-col justify-between transition-all"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded bg-[#DEAE60]/15 text-[#DEAE60] border border-[#DEAE60]/30">
+                    {plano.categoria}
+                  </span>
+                  <span className="text-[9px] text-neutral-500 font-bold uppercase">
+                    {plano.subtitulo}
+                  </span>
+                </div>
+
+                <h4 className="text-white font-bold text-sm leading-snug mt-2">
+                  {plano.descricao}
+                </h4>
+
+                <div className="mt-2 mb-4 flex items-baseline gap-1">
+                  <span className="text-lg font-black text-[#DEAE60]">{plano.preco}</span>
+                  <span className="text-[10px] text-neutral-400 font-bold uppercase">{plano.periodo}</span>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                onClick={() => abrirWhatsAppPlano(plano.nome)}
+                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black uppercase tracking-wider text-[11px] h-9 rounded-md flex items-center justify-center gap-1.5 shadow-md"
+              >
+                <MessageCircle className="h-3.5 w-3.5" />
+                Tenho interesse
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 };
 
 const AgendamentoPublico = () => {
@@ -45,14 +163,14 @@ const AgendamentoPublico = () => {
   const [modoCancelamento, setModoCancelamento] = useState(false);
   const [cancelNome, setCancelNome] = useState('');
   const [cancelData, setCancelData] = useState(hojeStr);
-  const [cancelEtapa, setCancelEtapa] = useState(1); // 1 = form nome/data, 2 = escolha horário
+  const [cancelEtapa, setCancelEtapa] = useState(1);
   const [agendamentoEncontrado, setAgendamentoEncontrado] = useState(null);
   const [opcoesHorariosCancel, setOpcoesHorariosCancel] = useState([]);
   const [buscandoCancel, setBuscandoCancel] = useState(false);
   const [erroCancel, setErroCancel] = useState('');
 
   const [formData, setFormData] = useState({
-    barbeiroKey: '', // 'lucas', 'yuri' ou 'ruan'
+    barbeiroKey: '',
     barbeiroNome: '',
     cliente_nome: '',
     cliente_telefone: '',
@@ -62,7 +180,6 @@ const AgendamentoPublico = () => {
     forma_pagamento: 'Dinheiro'
   });
 
-  // Carrega configurações (nomes e status do Ruan) e serviços do banco
   useEffect(() => {
     const carregarDadosIniciais = async () => {
       try {
@@ -102,7 +219,6 @@ const AgendamentoPublico = () => {
     }
   }, []);
 
-  // Busca horários quando chega no Passo 3 (Data e Hora)
   useEffect(() => {
     if (step === 3 && formData.data && formData.barbeiroKey) {
       buscarHorarios();
@@ -250,7 +366,6 @@ const AgendamentoPublico = () => {
         deslocarHora(horaCerta, 2)
       ];
 
-      // Remove duplicatas e embaralha as opções
       const opcoesUnicas = Array.from(new Set(candidatos)).sort(() => Math.random() - 0.5);
 
       setAgendamentoEncontrado(match);
@@ -281,7 +396,6 @@ const AgendamentoPublico = () => {
       });
 
       if (res.ok) {
-        // Verifica se havia um bloco de continuação (1h) logo 30min depois e remove também
         const [h, m] = horaReal.split(':').map(Number);
         const minSeguinte = h * 60 + m + 30;
         const horaSeguinte = `${String(Math.floor(minSeguinte / 60)).padStart(2, '0')}:${String(minSeguinte % 60).padStart(2, '0')}`;
@@ -354,18 +468,18 @@ const AgendamentoPublico = () => {
     }
   }
 
-  // TELA DE SUCESSO
+  // TELA DE SUCESSO (COM A ABA DE PLANOS MENSAIS)
   if (sucesso) {
     return (
-      <div translate="no" className="notranslate min-h-screen flex items-center justify-center relative p-4 bg-neutral-950">
-        <img src="/fundologin.png" className="absolute inset-0 w-full h-full object-cover z-0 opacity-40" alt="Fundo" />
-        <Card className="max-w-md w-full text-center py-12 shadow-2xl z-10 bg-neutral-900/90 border-0 backdrop-blur-md rounded-md animate-in zoom-in duration-300">
-          <CheckCircle className="h-20 w-20 text-[#DEAE60] mx-auto mb-6 drop-shadow-lg" />
+      <div translate="no" className="notranslate min-h-screen flex items-center justify-center relative p-4 py-8 bg-neutral-950">
+        <img src="/fundologin.png" className="fixed inset-0 w-full h-full object-cover z-0 opacity-40" alt="Fundo" />
+        <Card className="max-w-xl w-full text-center py-8 px-4 sm:px-6 shadow-2xl z-10 bg-neutral-900/90 border-0 backdrop-blur-md rounded-md animate-in zoom-in duration-300">
+          <CheckCircle className="h-16 w-16 text-[#DEAE60] mx-auto mb-4 drop-shadow-lg" />
           <h2 className="text-2xl font-black text-white uppercase tracking-tighter mb-2">Agendamento Confirmado!</h2>
-          <p className="text-neutral-400 mb-6 px-4">
+          <p className="text-neutral-400 mb-6 px-2 text-sm">
             Sua vaga está garantida. Te esperamos no dia <strong className="text-white">{(formData.data || '').split('-').reverse().join('/')}</strong> às <strong className="text-white">{formData.hora}</strong> com o profissional <strong className="text-white">{formData.barbeiroNome || formData.barbeiro}</strong>.
           </p>
-          <div className="space-y-3 px-6">
+          <div className="space-y-3 max-w-xs mx-auto mb-6">
             <Button onClick={handleNovoAgendamento} className="w-full bg-[#DEAE60] hover:bg-[#DEAE60]/90 text-neutral-950 font-bold rounded-md uppercase tracking-widest text-xs h-12">
               Fazer outro agendamento
             </Button>
@@ -383,6 +497,9 @@ const AgendamentoPublico = () => {
               Cancelar um Agendamento
             </Button>
           </div>
+
+          {/* ABA CONHEÇA NOSSOS PLANOS MENSAIS NA TELA DE CONFIRMAÇÃO */}
+          <SecaoPlanosMensais />
         </Card>
       </div>
     );
@@ -632,9 +749,9 @@ const AgendamentoPublico = () => {
                 </div>
               )}
 
-              {/* PASSO 2: ESCOLHER SERVIÇO (ÚNICOS EM CIMA, COMBOS EMBAIXO) */}
+              {/* PASSO 2: ESCOLHER SERVIÇO (ÚNICOS, COMBOS E PLANOS MENSAIS AO FINAL) */}
               {step === 2 && (
-                <div className="space-y-6 animate-in slide-in-from-right-4 duration-300 max-h-[60vh] overflow-y-auto pr-1 pb-2">
+                <div className="space-y-6 animate-in slide-in-from-right-4 duration-300 max-h-[65vh] overflow-y-auto pr-1 pb-2">
                   <div>
                     <Label className="text-neutral-400 font-bold uppercase tracking-widest text-[10px] block mb-3">
                       Serviços Únicos ({formData.barbeiroNome})
@@ -654,6 +771,9 @@ const AgendamentoPublico = () => {
                       </div>
                     </div>
                   )}
+
+                  {/* ABA CONHEÇA NOSSOS PLANOS MENSAIS NO FINAL DA TELA DE SERVIÇOS */}
+                  <SecaoPlanosMensais />
                 </div>
               )}
 
