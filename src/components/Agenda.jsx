@@ -35,6 +35,7 @@ import {
   User,
   Phone,
   Lock,
+  Unlock,
   Power,
   Pencil
 } from 'lucide-react';
@@ -46,6 +47,7 @@ const Agenda = ({ user }) => {
   const [agendamentos, setAgendamentos] = useState([]);
   const [clientes, setClientes] = useState([]);
   const [servicosApi, setServicosApi] = useState([]);
+  const [diasLiberados, setDiasLiberados] = useState([]);
   const [filteredClientes, setFilteredClientes] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
 
@@ -59,6 +61,7 @@ const Agenda = ({ user }) => {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [blockDialogOpen, setBlockDialogOpen] = useState(false);
+  const [liberarDialogOpen, setLiberarDialogOpen] = useState(false);
   const [editingAgendamento, setEditingAgendamento] = useState(null);
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -73,7 +76,7 @@ const Agenda = ({ user }) => {
     preco: '',
     forma_pagamento: 'Dinheiro',
     observacoes: '',
-    barber: isYuri ? 'yuri' : 'lucas' // 'lucas', 'yuri' ou 'ruan'
+    barber: isYuri ? 'yuri' : 'lucas'
   });
 
   const [blockData, setBlockData] = useState({
@@ -85,6 +88,14 @@ const Agenda = ({ user }) => {
     intervalo: '30'
   });
 
+  const [liberarData, setLiberarData] = useState({
+    barbeiro: 'todos',
+    data: format(new Date(), 'yyyy-MM-dd'),
+    hora_inicio: '09:00',
+    hora_fim: '14:00',
+    intervalo: '30'
+  });
+
   const formasPagamento = ['Pix', 'Dinheiro', 'Cartão de Débito', 'Cartão de Crédito'];
 
   useEffect(() => {
@@ -92,7 +103,20 @@ const Agenda = ({ user }) => {
     fetchServicos();
     fetchAgendamentos();
     fetchClientes();
+    fetchDiasLiberados();
   }, []);
+
+  const fetchDiasLiberados = async () => {
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/dias-liberados`);
+      if (res.ok) {
+        const data = await res.json();
+        setDiasLiberados(Array.isArray(data) ? data : []);
+      }
+    } catch (e) {
+      console.error('Erro ao buscar dias liberados:', e);
+    }
+  };
 
   const fetchConfig = async () => {
     try {
@@ -174,6 +198,45 @@ const Agenda = ({ user }) => {
     }
   };
 
+  const handleLiberarSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/dias-liberados`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(liberarData)
+      });
+
+      if (res.ok) {
+        alert('Dia/horários liberados com sucesso para a agenda e link público!');
+        fetchDiasLiberados();
+      } else {
+        const err = await res.json();
+        alert(err.error || 'Erro ao liberar horários.');
+      }
+    } catch (e) {
+      alert('Erro de conexão ao liberar horários.');
+    }
+  };
+
+  const handleRemoverLiberacao = async (id) => {
+    if (!confirm('Remover esta liberação especial?')) return;
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/dias-liberados/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) fetchDiasLiberados();
+    } catch (e) {
+      alert('Erro ao remover liberação.');
+    }
+  };
+
   const handleToggleRuan = async () => {
     const novoValor = config.ruanAtivo === 'true' ? 'false' : 'true';
     try {
@@ -216,7 +279,6 @@ const Agenda = ({ user }) => {
     }
   };
 
-  // Filtra os serviços mostrados no modal de acordo com o barbeiro selecionado
   const servicosDisponiveisModal = servicosApi.filter(s => {
     if (formData.barber === 'ruan') return s.categoria === 'iniciante';
     return (s.categoria || 'padrao') === 'padrao';
@@ -274,14 +336,6 @@ const Agenda = ({ user }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    const [ano, mes, dia] = formData.data.split('-');
-    const dataObj = new Date(ano, mes - 1, dia);
-    const diaSemana = dataObj.getDay();
-    if ((diaSemana === 0 || diaSemana === 1) && formData.status !== 'Bloqueado') {
-      alert('A barbearia é fechada aos Domingos e Segundas-feiras. Selecione outra data.');
-      return;
-    }
 
     try {
       const token = localStorage.getItem('token');
@@ -536,6 +590,13 @@ const Agenda = ({ user }) => {
     }
   };
 
+  const labelBarbeiroLiberacao = (b) => {
+    if (b === 'lucas') return config.barberOneName;
+    if (b === 'yuri') return config.barberTwoName;
+    if (b === 'ruan') return config.barberThreeName;
+    return 'Todos';
+  };
+
   const renderTable = (barberKey, barbeiroNome, chaveConfig) => {
     const filtrados = agendamentos
       .filter(a => {
@@ -647,7 +708,7 @@ const Agenda = ({ user }) => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          {/* Botão Ativar/Desativar Agenda do Ruan (apenas Admin) */}
+          {/* Botão Ativar/Desativar Agenda do Ruan */}
           {!isYuri && (
             <Button
               type="button"
@@ -664,7 +725,7 @@ const Agenda = ({ user }) => {
             </Button>
           )}
 
-          {/* Filtro de data */}
+          {/* Filtro de data (Domingos e Segundas agora habilitados para visualização) */}
           <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
             <PopoverTrigger asChild>
               <Button variant="outline" className="bg-neutral-900/60 border-[0.5px] border-neutral-800 text-neutral-300 hover:bg-neutral-800 hover:text-white flex justify-center backdrop-blur-md">
@@ -682,12 +743,126 @@ const Agenda = ({ user }) => {
                     setCalendarOpen(false);
                   }
                 }}
-                disabled={(date) => date.getDay() === 0 || date.getDay() === 1}
                 locale={ptBR}
                 initialFocus
               />
             </PopoverContent>
           </Popover>
+
+          {/* BOTÃO LIBERAR HORÁRIOS (DOMINGO / SEGUNDA) */}
+          {!isYuri && (
+            <Dialog open={liberarDialogOpen} onOpenChange={setLiberarDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="secondary" className="bg-emerald-950/80 border-[0.5px] border-emerald-700 hover:bg-emerald-900 text-emerald-300 transition-colors">
+                  <Unlock className="h-4 w-4 mr-1.5 text-emerald-400" />
+                  <span className="text-xs font-bold uppercase tracking-wider">Liberar Dias</span>
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[520px] bg-white text-gray-900 border-gray-200 max-h-[85vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle className="text-gray-900 font-bold">Liberar Domingo ou Segunda-feira</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleLiberarSubmit} className="space-y-4 pt-3">
+                  <div className="space-y-2">
+                    <Label className="text-gray-700 font-semibold">Profissional(is)</Label>
+                    <Select value={liberarData.barbeiro} onValueChange={(v) => setLiberarData({ ...liberarData, barbeiro: v })}>
+                      <SelectTrigger className="bg-white border-gray-200 text-gray-900"><SelectValue /></SelectTrigger>
+                      <SelectContent className="bg-white border-gray-200">
+                        <SelectItem value="todos">Todos os barbeiros ativos</SelectItem>
+                        <SelectItem value="lucas">Apenas {config.barberOneName}</SelectItem>
+                        <SelectItem value="yuri">Apenas {config.barberTwoName}</SelectItem>
+                        {config.ruanAtivo === 'true' && (
+                          <SelectItem value="ruan">Apenas {config.barberThreeName}</SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2 col-span-2">
+                      <Label className="text-gray-700 font-semibold">Data a Liberar (Domingo ou Segunda)</Label>
+                      <Input
+                        type="date"
+                        required
+                        value={liberarData.data}
+                        onChange={(e) => setLiberarData({ ...liberarData, data: e.target.value })}
+                        className="bg-white border-gray-200"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-gray-700 font-semibold">Hora Inicial</Label>
+                      <Input
+                        type="time"
+                        required
+                        value={liberarData.hora_inicio}
+                        onChange={(e) => setLiberarData({ ...liberarData, hora_inicio: e.target.value })}
+                        className="bg-white border-gray-200"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-gray-700 font-semibold">Hora Final</Label>
+                      <Input
+                        type="time"
+                        required
+                        value={liberarData.hora_fim}
+                        onChange={(e) => setLiberarData({ ...liberarData, hora_fim: e.target.value })}
+                        className="bg-white border-gray-200"
+                      />
+                    </div>
+                    <div className="space-y-2 col-span-2">
+                      <Label className="text-gray-700 font-semibold">Intervalo dos horários:</Label>
+                      <Select value={liberarData.intervalo} onValueChange={(v) => setLiberarData({ ...liberarData, intervalo: v })}>
+                        <SelectTrigger className="bg-white border-gray-200 text-gray-900"><SelectValue /></SelectTrigger>
+                        <SelectContent className="bg-white border-gray-200">
+                          <SelectItem value="30">A cada 30 Minutos</SelectItem>
+                          <SelectItem value="60">A cada 1 Hora</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+                    <Button type="button" variant="outline" onClick={() => setLiberarDialogOpen(false)}>Fechar</Button>
+                    <Button type="submit" className="bg-emerald-600 hover:bg-emerald-500 text-white font-black uppercase">
+                      Liberar Horários
+                    </Button>
+                  </div>
+                </form>
+
+                {/* Lista das liberações já cadastradas */}
+                {diasLiberados.length > 0 && (
+                  <div className="mt-6 pt-4 border-t border-gray-200">
+                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
+                      Dias Especiais Liberados
+                    </p>
+                    <div className="space-y-2 max-h-44 overflow-y-auto">
+                      {diasLiberados.map(item => (
+                        <div key={item.id} className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-md px-3 py-2 text-xs">
+                          <div>
+                            <span className="font-bold text-gray-900">
+                              {item.data.split('-').reverse().join('/')}
+                            </span>{' '}
+                            <span className="text-gray-600">
+                              ({item.hora_inicio} às {item.hora_fim}) — <strong>{labelBarbeiroLiberacao(item.barbeiro)}</strong>
+                            </span>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleRemoverLiberacao(item.id)}
+                            className="h-7 w-7 text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </DialogContent>
+            </Dialog>
+          )}
 
           {/* Modal de Bloqueio */}
           <Dialog open={blockDialogOpen} onOpenChange={setBlockDialogOpen}>
